@@ -3,6 +3,7 @@ import 'package:myportofolio_mobile/screens/experience_form.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,7 +41,8 @@ class ItemCard extends StatelessWidget {
             return;
           }
 
-          if (item.name == 'Tambah Proyek' &&
+          if ((item.name == 'Tambah Proyek' ||
+                  item.name == 'Tambah Pengalaman') &&
               (!await ensureLoggedIn(context) || !context.mounted)) {
             return;
           }
@@ -58,6 +60,13 @@ class ItemCard extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) => const ProjectListScreen(),
+              ),
+            );
+          } else if (item.name == "Lihat Pengalaman") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ExperienceListScreen(),
               ),
             );
           } else if (item.name == "Tambah Proyek") {

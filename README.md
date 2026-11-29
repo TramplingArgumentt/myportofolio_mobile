@@ -4,6 +4,8 @@ NPM : 2506539082
 
 Kelas : PBP B
 
+[![CI](https://github.com/TramplingArgumentt/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/TramplingArgumentt/myportofolio_mobile/actions/workflows/main.yaml)
+
 # MyPortfolio Mobile
 
 ## Deskripsi
@@ -17,6 +19,7 @@ Pada implementasi awal, aplikasi dibuat menggunakan Flutter dengan satu halaman 
 - Menampilkan daftar dan detail proyek dari Django REST Framework, termasuk gambar proyek dan Tags
 - Memuat pilihan Tags dari database dalam bentuk checkbox multi-pilih
 - Menambahkan proyek ke backend dengan autentikasi token dan validasi URL
+- Menampilkan daftar dan detail pengalaman secara publik serta menambahkan pengalaman dengan autentikasi token
 - Warna berbeda untuk setiap tombol menu
 - SnackBar saat tombol ditekan
 
@@ -31,12 +34,15 @@ myportofolio_mobile/
 │   ├── main.dart
 │   ├── config.dart
 │   ├── models/
+│   │   ├── experience.dart
 │   │   ├── project.dart
 │   │   └── project_tag.dart
 │   ├── services/
 │   │   ├── api_client.dart
 │   │   └── auth_state.dart
 │   ├── screens/
+│   │   ├── experience_detail_screen.dart
+│   │   ├── experience_list_screen.dart
 │   │   ├── login_screen.dart
 │   │   ├── project_detail_screen.dart
 │   │   ├── project_list_screen.dart
@@ -72,7 +78,12 @@ Prasyarat: [Flutter SDK](https://docs.flutter.dev/get-started/install) sudah ter
    ```bash
    flutter pub get
    ```
-3. Jalankan aplikasi
+3. Generate serializer JSON
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+   Berkas `*.g.dart` dihasilkan secara lokal dan sengaja tidak disimpan di Git.
+4. Jalankan aplikasi
    ```bash
    # di browser Chrome
    flutter run -d chrome
@@ -80,13 +91,15 @@ Prasyarat: [Flutter SDK](https://docs.flutter.dev/get-started/install) sudah ter
    # atau di emulator/perangkat yang terhubung
    flutter run
    ```
-4. Analisis kode (target: `No issues found!`)
+5. Analisis kode (target: `No issues found!`)
    ```bash
    flutter analyze
    ```
 
 ## Integrasi Backend
-Jalankan backend Django dari repositori `myportofolio` setelah dependensinya dipasang:
+Kode backend Django tersedia di [repositori myportofolio](https://github.com/TramplingArgumentt/myportofolio). Belum ada URL deployment backend yang dikonfigurasi untuk proyek ini; jalankan backend secara lokal untuk pengujian end-to-end.
+
+Jalankan backend Django dari repositori tersebut setelah dependensinya dipasang:
 
 ```bash
 python manage.py migrate
@@ -104,6 +117,8 @@ Untuk perangkat fisik atau build rilis, ganti `API_BASE_URL` dengan alamat backe
 
 Endpoint yang digunakan aplikasi:
 - `GET /api/v1/projects/` untuk daftar proyek publik.
+- `GET /api/v1/experience/` untuk daftar pengalaman publik; ketuk item untuk melihat seluruh detail.
+- `POST /api/v1/experience/` untuk menambahkan pengalaman dengan header `Authorization: Token <key>`; operasi ini memerlukan pengguna yang berhak sesuai izin backend.
 - `GET /api/v1/tags/` untuk pilihan Tags publik (`id` dan `name`).
 - `POST /api/v1/auth/token/` untuk memperoleh token login.
 - `POST /api/v1/projects/` untuk menambahkan proyek dengan header `Authorization: Token <key>`; operasi ini memerlukan pengguna superuser sesuai izin backend.
@@ -125,12 +140,14 @@ Endpoint yang digunakan aplikasi:
 - Membuat formulir dapat digulir pada ruang layar terbatas; tanggal mulai Pengalaman menggunakan tanggal hari ini jika tidak diisi.
 - Menjalankan `flutter analyze` dan `flutter test`. Pada akhir Week 8, tes widget bawaan masih menguji counter dan belum sesuai dengan aplikasi; tes tersebut diperbarui pada Week 9.
 
-### Week 9 - 25 November 2026 (Tutorial 10)
-- Mengintegrasikan aplikasi Flutter dengan Django REST Framework menggunakan `http`, `provider`, model JSON, dan `ApiClient`.
-- Mengambil daftar proyek dan Tags dari backend. Karena model proyek pada backend menggunakan `name` dan relasi `tags` (`ManyToManyField`), aplikasi menampilkan Tags sebagai checkbox multi-pilih, mengirim ID Tag yang dipilih, dan menampilkan nama Tags pada dialog konfirmasi.
-- Menambahkan autentikasi token, state sesi `AuthState`, navigasi Login/Logout, serta proteksi aksi tambah proyek.
-- Menyelesaikan alur daftar dan detail proyek, termasuk tarik-untuk-muat-ulang dan penanganan keadaan loading, kosong, dan gagal.
-- Menambahkan workflow GitHub Actions untuk analisis, pengujian, build APK rilis, dan unggah artefak `app-release-apk`.
+### Week 9 - 30 November 2026 (Tugas 9)
+- Mengintegrasikan Project dan Experience dengan Django REST Framework melalui `ApiClient`, `provider`, serta model `@JsonSerializable(fieldRename: FieldRename.snake)`. Field yang ditetapkan backend dan field hasil perhitungan hanya dibaca; kode serializer `*.g.dart` dihasilkan dengan `build_runner` dan diabaikan Git.
+- Mengambil daftar Project, Tags, dan Experience secara publik. Experience memiliki layar daftar dengan loading, error/retry, empty state, tarik-untuk-muat-ulang, serta layar detail yang menampilkan field serializer Experience.
+- Mengirim Project dan Experience melalui `POST` dengan header `Authorization: Token <key>`. Form Experience menggunakan kode kategori yang sesuai dengan pilihan Django, memvalidasi input, meminta login sebelum pengiriman, menampilkan konfirmasi setelah berhasil, dan menyediakan navigasi ke daftar agar data terbaru dimuat.
+- Menangani `ApiException` saat menyimpan Experience. Untuk respons `401`, sesi lokal dihapus dan login diminta kembali; error lain ditampilkan sebagai pesan kegagalan.
+- Mengaktifkan `TokenAuthentication` pada endpoint list/detail Experience di backend, tetap mempertahankan izin baca publik dan pemeriksaan izin tulis. Tes API memastikan pemilik dapat membuat Experience dengan token dan daftar tetap bisa dibaca publik.
+- Menambahkan tes Flutter untuk parsing/serialisasi Experience, GET publik, POST terautentikasi, serta navigasi daftar ke detail. `flutter analyze`, `flutter test`, dan tes API Django lulus. Build APK lokal belum dapat diverifikasi karena instalasi Android NDK `28.2.13676358` pada mesin pengembangan tidak lengkap.
+- Workflow GitHub Actions menggunakan `very_good_workflows` untuk analisis dan tes, membangun APK release, serta mengunggah artefak bernama `app-release-apk`.
 
 #### CI/CD
 Workflow berjalan pada push ke branch `main` dan setiap pull request. Hasil APK dapat diunduh dari bagian **Artifacts** pada ringkasan GitHub Actions. Build workflow menggunakan URL API bawaan emulator; sebelum membagikan APK rilis, pastikan perintah build pada `.github/workflows/main.yaml` memakai URL backend deployment melalui `--dart-define=API_BASE_URL=...`.
@@ -195,28 +212,41 @@ Hot reload saja tidak cukup pada beberapa kasus. Hot restart diperlukan ketika m
 
 4. `GlobalKey<FormState>` menghubungkan tombol **Simpan** dengan state dari `Form`, sehingga handler dapat memanggil `validate()` dan `save()`. `validate()` menjalankan setiap `validator`; jika ada yang mengembalikan pesan, pesan itu muncul di kolom terkait dan proses penyimpanan berhenti. Contohnya, nama yang kosong atau hanya berisi spasi ditolak. Jika semua valid, `save()` menjalankan callback `onSaved` untuk mengambil nilai sebelum dialog ringkasan ditampilkan. `keyboardType: TextInputType.url` hanya menyajikan papan ketik yang sesuai; pengguna masih dapat memasukkan URL yang salah, jadi pemeriksaan format tetap diperlukan.
 
+### Tugas 9
+
+1. `@JsonSerializable(fieldRename: FieldRename.snake)` menjaga konversi model Experience ke format JSON DRF, misalnya `startedAt` menjadi `started_at`. Logika konversi berada di model, sehingga widget cukup menggunakan `toJson()` dan tidak perlu menyusun `Map<String, dynamic>` sendiri.
+
+`@JsonKey(includeToJson: false)` mengecualikan ID yang dibuat server dan field hasil perhitungan seperti `is_ongoing` dari request POST. Ini mencegah UUID yang tidak semestinya atau field respons-only ikut dikirim; `fieldRename` juga mencegah kesalahan nama key seperti mengirim `startedAt` ketika backend mengharapkan `started_at`.
+
+2. Future daftar Experience dibuat sekali di `initState()` lalu dipakai oleh `FutureBuilder`. Karena `build()` dapat dipanggil berulang kali saat state berubah, membuat Future di sana bisa mengirim request API berulang dan memicu loading kembali. Saat refresh, aplikasi mengganti Future secara eksplisit agar data diambil ulang.
+
+`ApiException` mempertahankan status HTTP dan pesan respons untuk setiap status non-2xx. Dengan begitu, UI dapat membedakan `401` yang memerlukan login ulang dari daftar kosong yang merupakan hasil valid, lalu menampilkan pesan atau tindakan yang sesuai daripada memakai `null` yang ambigu.
+
+3. `SessionAuthentication` mengidentifikasi pengguna melalui session Django dan cookie browser; request yang mengubah data juga perlu perlindungan CSRF. `TokenAuthentication` memvalidasi token yang dikirim secara eksplisit melalui header `Authorization: Token <key>`, sehingga lebih sesuai untuk aplikasi Flutter mobile yang tidak mengandalkan cookie/session browser.
+
+Backend mempertahankan `SessionAuthentication` untuk Django Admin dan klien web, serta mengaktifkan token untuk request mobile. Pada Experience, pembacaan daftar tetap publik, sementara operasi tulis tetap dibatasi oleh permission backend.
+
+4. Job `build` memakai reusable workflow `very_good_workflows` untuk menyiapkan Flutter dan dependency, lalu menjalankan pemeriksaan format, `flutter analyze`, tes otomatis, dan pelaporan coverage. Konfigurasi proyek menjalankan `build_runner` melalui input `setup`, mengecualikan `*.g.dart` dari coverage, dan menetapkan batas coverage minimum 0%.
+
+Job `build_apk` menyiapkan Flutter, mengambil dependency, menjalankan code generation, membangun APK release, lalu mengunggahnya sebagai artefak `app-release-apk`. Berkas `*.g.dart` diabaikan Git karena dapat direproduksi dari model; CI membuatnya kembali sebelum analisis dan build sehingga kode hasil generasi tetap tersedia tanpa menambah duplikasi atau konflik di repository.
+
 ## AI Disclosure:
 ### Tools
-Claude, Copilot
+Claude dan Copilot (untuk Tugas 9, AI assistant menggunakan Copilot SDK di VS Code).
 
 ### Penggunaan AI
-AI saya gunakan untuk membantu menganalisis dan memperbaiki pesan *bottom overflowed by 147 pixels* yang muncul pada preview Chrome mode desktop, menjelaskan bagaimana implementasi `showDatePicker()` dan validasi input, menyusun draf jawaban pertanyaan reflektif, serta menyusun kerangka dokumentasi README ini. Logika dan struktur dasar aplikasi, yaitu pemisahan `menu.dart`, `InfoCard`, `ItemCard`, model `ItemHomepage`, dan `SnackBar`, saya kerjakan sendiri mengikuti Tutorial 08. Saya tetap memeriksa hasil saran AI dengan menjalankan ulang aplikasi di Chrome dan menjalankan `flutter analyze`, serta mencocokkan jawaban reflektif dengan kode proyek saya.
+AI saya gunakan sepanjang pengerjaan untuk membantu menganalisis masalah *bottom overflowed by 147 pixels* di preview Chrome, menjelaskan `showDatePicker()` dan validasi form, menyusun draf jawaban reflektif dan README, serta meninjau navigasi dan autentikasi. Pada Tutorial 10, Copilot membantu memeriksa integrasi API Project dan Tags beserta alur daftar/detail. Pada Tugas 9, Copilot membantu mencocokkan model, serializer, permission, dan URL Experience di backend, lalu mengikuti pola Project untuk model JSON, `ApiClient`, layar daftar/detail, form terautentikasi, navigasi, dan tes. Logika dan struktur dasar aplikasi dari Tutorial 08 tetap saya kembangkan sendiri.
 
 ### Strategi Prompting
-Strategi prompting yang digunakan adalah dengan menyertakan teks petunjuk tugas, isi `main.dart`, dan isi `menu.dart` kepada AI, ditambah penjelasan gejala spesifik berupa pesan overflow pada mode desktop Chrome. Saya juga menanyakan terlebih dahulu apakah masalah tersebut perlu ditangani pada aplikasi mobile. Untuk dokumentasi, saya memberikan README proyek Django sebelumnya sebagai acuan format.
+Untuk masalah UI, saya menyertakan petunjuk tugas, isi `main.dart` dan `menu.dart`, serta pesan overflow yang muncul di Chrome. Untuk Tugas 9, saya menyertakan checklist integrasi Experience dan konteks implementasi Project, lalu membatasi perubahan pada integrasi Experience. Saya meminta field request/response dan kode kategori dicocokkan dengan model serta serializer DRF, bukan diasumsikan dari nama field saja.
 
 ### Keterbatasan AI
-Pada percobaan pertama, AI menebak isi `menu.dart` dari struktur Tutorial 08 sebelum kode sebenarnya saya berikan, dan jawabannya baru akurat setelah kode asli dilampirkan. AI juga memberikan saran yang terlalu luas, seperti membatasi lebar dengan `ConstrainedBox`, mengubah lebar `InfoCard`, dan mengganti warna tombol, padahal masalah yang ingin saya perbaiki hanya bottom overflow. Selain itu, AI menggunakan sintaks yang bergantung pada versi Dart (dot-shorthand pada `colorScheme: .fromSeed(...)`), sehingga kompatibilitasnya perlu dicek pada versi Flutter yang terpasang.
+Pada percobaan awal, AI menebak isi `menu.dart` sebelum kode sebenarnya diberikan dan menawarkan perubahan UI yang lebih luas dari masalah overflow. Saran tersebut perlu dibatasi dan diperiksa terhadap source. Pada Tugas 9, pemeriksaan backend menemukan endpoint Experience hanya memakai session authentication sehingga token Flutter tidak dapat dipakai untuk POST; konfigurasi ini perlu diperbaiki dan diuji, bukan hanya menyalin pola Project di sisi Flutter. AI juga tidak dapat memastikan status endpoint deployment atau hasil GitHub Actions tanpa akses ke layanan tersebut.
 
 ### Perbaikan Manual
-Saya meminta AI mengulang jawabannya dari awal dengan cakupan yang dibatasi hanya pada masalah bottom overflow, sehingga perubahan akhir hanya berupa `SingleChildScrollView` dan penyesuaian `GridView` (`primary: false` dan `NeverScrollableScrollPhysics`). Saya juga meminta format dokumentasi tanpa tabel agar sesuai dengan berkas `.md`.
+Untuk overflow, saya membatasi perubahan akhir pada `SingleChildScrollView` dan pengaturan scroll `GridView`. Untuk Experience, saya memeriksa field dan nilai kategori terhadap serializer DRF, menambahkan `TokenAuthentication` pada endpoint backend dan tes regresi, lalu menjalankan `flutter analyze`, seluruh tes Flutter, dan tes API Django. Saya juga mencocokkan jawaban reflektif dan dokumentasi dengan perilaku kode yang diterapkan.
 
 ### AI Chat Logs
 https://claude.ai/share/d4ac2346-e55e-472a-b056-ffb717e63847
 https://chatgpt.com/share/6b043677-eb58-83ec-a1a8-56f574bb4c7f
-
-### Penggunaan AI pada Tugas 8
-Copilot digunakan untuk membantu meninjau validasi formulir dan navigasi, serta menyusun draf jawaban reflektif. Saya mencocokkan saran dengan kode; Tags tetap berupa teks dipisahkan koma untuk ringkasan formulir dan belum dikirim ke backend. Saya juga menjalankan analisis dan tes; analisis masih melaporkan dua info deprecation dan tes widget bawaan masih perlu diperbarui.
-
-### Penggunaan AI pada Tutorial 10
-Copilot digunakan untuk membantu memeriksa integrasi API dan autentikasi, menghubungkan pilihan Tags dengan data database, serta menyelesaikan alur daftar/detail proyek. Perubahan diverifikasi dengan tes API Django dan tes Flutter untuk pemuatan Tag, pemilihan multi-Tag, serialisasi model, dan tampilan awal aplikasi.
+https://chatgpt.com/share/6b06b17e-1c54-83ec-ad83-f3cf97a802ef

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 import 'package:myportofolio_mobile/models/project_tag.dart';
 
@@ -37,5 +38,38 @@ void main() {
 
     expect(parsedTag.id, tag.id);
     expect(parsedTag.name, tag.name);
+  });
+
+  test('Experience serializes only writable backend fields', () {
+    const experience = Experience(
+      id: 'experience-id',
+      title: 'Developer',
+      description: 'Built software.',
+      category: 'full-time',
+      getCategoryDisplay: 'Full-Time',
+      isOngoing: true,
+    );
+
+    final json = experience.toJson();
+
+    expect(json['title'], 'Developer');
+    expect(json['category'], 'full-time');
+    expect(json.containsKey('id'), isFalse);
+    expect(json.containsKey('get_category_display'), isFalse);
+    expect(
+      Experience.fromJson({
+        ...json,
+        'id': 'experience-id',
+        'get_category_display': 'Full-Time',
+        'thumbnail': null,
+        'started_at': null,
+        'ended_at': null,
+        'is_ongoing': true,
+        'star_count': 2,
+        'is_starred': true,
+        'starred_by_names': 'evan',
+      }).starredByNames,
+      'evan',
+    );
   });
 }
