@@ -105,9 +105,8 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
       );
       if (!mounted) return;
 
-      final startedAt = MaterialLocalizations.of(
-        context,
-      ).formatMediumDate(_startedAt!);
+      final startedAt = MaterialLocalizations.of(context)
+          .formatMediumDate(_startedAt!);
       final endedAt = _endedAt == null
           ? 'Sedang berlangsung'
           : MaterialLocalizations.of(context).formatMediumDate(_endedAt!);
@@ -146,9 +145,7 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
       if (mounted && showList == true) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ExperienceListScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const ExperienceListScreen()),
         );
       }
     } on ApiException catch (error) {

@@ -120,29 +120,32 @@ void main() {
     expect(experiences.single.isOngoing, isTrue);
   });
 
-  test('createExperience posts writable fields with token authentication', () async {
-    final client = _ExperienceResponseClient();
-    final apiClient = ApiClient(
-      client: client,
-      baseUrl: 'https://example.test',
-    );
+  test(
+    'createExperience posts writable fields with token authentication',
+    () async {
+      final client = _ExperienceResponseClient();
+      final apiClient = ApiClient(
+        client: client,
+        baseUrl: 'https://example.test',
+      );
 
-    final created = await apiClient.createExperience(
-      const Experience(
-        title: 'Developer',
-        description: 'Built software.',
-        category: 'full-time',
-      ),
-      token: 'test-token',
-    );
+      final created = await apiClient.createExperience(
+        const Experience(
+          title: 'Developer',
+          description: 'Built software.',
+          category: 'full-time',
+        ),
+        token: 'test-token',
+      );
 
-    expect(client.method, 'POST');
-    expect(client.requestHeaders?['authorization'], 'Token test-token');
-    final body = jsonDecode(client.requestBody!) as Map<String, dynamic>;
-    expect(body['title'], 'Developer');
-    expect(body['category'], 'full-time');
-    expect(body.containsKey('id'), isFalse);
-    expect(body.containsKey('is_ongoing'), isFalse);
-    expect(created.id, 'experience-id');
-  });
+      expect(client.method, 'POST');
+      expect(client.requestHeaders?['authorization'], 'Token test-token');
+      final body = jsonDecode(client.requestBody!) as Map<String, dynamic>;
+      expect(body['title'], 'Developer');
+      expect(body['category'], 'full-time');
+      expect(body.containsKey('id'), isFalse);
+      expect(body.containsKey('is_ongoing'), isFalse);
+      expect(created.id, 'experience-id');
+    },
+  );
 }

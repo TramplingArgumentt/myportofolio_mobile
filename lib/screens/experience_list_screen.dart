@@ -81,9 +81,7 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
                   children: [
                     SizedBox(
                       height: constraints.maxHeight,
-                      child: const Center(
-                        child: Text('Belum ada pengalaman.'),
-                      ),
+                      child: const Center(child: Text('Belum ada pengalaman.')),
                     ),
                   ],
                 ),

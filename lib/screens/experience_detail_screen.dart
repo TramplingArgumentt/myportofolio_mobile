@@ -44,7 +44,10 @@ class ExperienceDetailScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     _DetailRow(label: 'ID', value: experience.id ?? '-'),
                     _DetailRow(label: 'Kategori', value: category),
-                    _DetailRow(label: 'Deskripsi', value: experience.description),
+                    _DetailRow(
+                      label: 'Deskripsi',
+                      value: experience.description,
+                    ),
                     _DetailRow(
                       label: 'Thumbnail',
                       value: experience.thumbnail ?? 'Tidak diisi',
